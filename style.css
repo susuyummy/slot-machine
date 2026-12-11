@@ -46,6 +46,7 @@ button { font: inherit; color: inherit; }
 .nums { display: flex; flex-direction: column; justify-content: space-around; align-items: center; height: 100%; padding-block: 10px; }
 .num { width: clamp(16px, 3.6vw, 26px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: clamp(9px, 1.9vw, 13px); line-height: 1;
     background: radial-gradient(circle at 40% 30%, #4a3a2a, #140c06); color: var(--gold); border: 2px solid var(--gold-dk); font-variant-numeric: tabular-nums; }
+.num.ways { font-size: clamp(10px, 2.2vw, 15px); }
 .num.hit { background: radial-gradient(circle at 40% 30%, #fff6c0, #f2c443 60%, #b07a10); color: #3a1a00; border-color: #fff; }
 
 .reels-wrap { position: relative; padding: 6px; background: var(--red-dk); }

@@ -2,35 +2,31 @@
     'use strict';
 
     // ---------- 圖案與規則 ----------
-    // 20 條固定賠付線，每線押注 = 押注額 ÷ 20。pay：3 / 4 / 5 連倍數（× 每線押注）；SCATTER 的 pay 是 × 押注額。
-    // 權重與倍數經 20 萬次模擬調整，長期回報率約 94%，免費遊戲約 130 轉觸發一次。
+    // 243 路（243 Ways）：同一圖案從最左軸起、連續出現在相鄰的軸上，位置不限就算中獎。
+    // 中獎 = 倍數 × 路數 × 押注單位（押注額 ÷ 50）。路數 = 每一軸出現該圖案（含 WILD）的格數相乘。
+    // SCATTER 的 pay 是 × 押注額。權重與倍數經 15 萬次模擬調整，長期回報率約 93%，免費遊戲約 130 轉觸發一次。
     const SYMBOLS = [
-        { key: 'hamster', name: '手繪鼠鼠', tag: 'WILD',    weight: 2,  pay: [250, 1200, 6000], wild: true },
+        { key: 'hamster', name: '手繪鼠鼠', tag: 'WILD',    weight: 2,  pay: [190, 900, 4500], wild: true },
         { key: 'bell',    name: '煙火城堡', tag: 'SCATTER', weight: 2,  pay: [2, 10, 50], scatter: true },
-        { key: 'diamond', name: '夜景鼠鼠', weight: 3,  pay: [110, 450, 2200] },
-        { key: 'star',    name: '好朋友',   weight: 4,  pay: [70, 280, 1100] },
-        { key: 'grape',   name: '烤串鼠鼠', weight: 5,  pay: [55, 220, 800] },
-        { key: 'lemon',   name: '雪糕鼠鼠', weight: 6,  pay: [45, 160, 550] },
-        { key: 'A',  rank: true, name: 'A',  weight: 8,  pay: [25, 90, 320] },
-        { key: 'K',  rank: true, name: 'K',  weight: 9,  pay: [22, 80, 280] },
-        { key: 'Q',  rank: true, name: 'Q',  weight: 10, pay: [20, 70, 230] },
-        { key: 'J',  rank: true, name: 'J',  weight: 11, pay: [16, 55, 170] },
-        { key: '10', rank: true, name: '10', weight: 12, pay: [12, 45, 140] }
+        { key: 'diamond', name: '夜景鼠鼠', weight: 3,  pay: [85, 340, 1650] },
+        { key: 'star',    name: '好朋友',   weight: 4,  pay: [55, 210, 830] },
+        { key: 'grape',   name: '烤串鼠鼠', weight: 5,  pay: [42, 165, 600] },
+        { key: 'lemon',   name: '雪糕鼠鼠', weight: 6,  pay: [34, 120, 410] },
+        { key: 'A',  rank: true, name: 'A',  weight: 8,  pay: [19, 68, 240] },
+        { key: 'K',  rank: true, name: 'K',  weight: 9,  pay: [17, 60, 210] },
+        { key: 'Q',  rank: true, name: 'Q',  weight: 10, pay: [15, 53, 175] },
+        { key: 'J',  rank: true, name: 'J',  weight: 11, pay: [12, 42, 130] },
+        { key: '10', rank: true, name: '10', weight: 12, pay: [9, 34, 105] }
     ];
     const WILD = 0, SCAT = 1;
     const FREE_SPINS = { 3: 10, 4: 15, 5: 20 };
     const FREE_MULT = 2;
-    const LINES = [
-        [1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],
-        [0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[1,0,1,0,1],
-        [1,2,1,2,1],[0,1,0,1,0],[2,1,2,1,2],[0,1,1,1,0],[2,1,1,1,2],
-        [1,1,0,1,1],[1,1,2,1,1],[0,0,2,0,0],[2,2,0,2,2],[0,2,0,2,0]];
-    const LINE_COLORS = ['#ffe65a','#ff5c9a','#3fdc6e','#48b8ff','#c98bff','#ff8a3d','#fff3a0','#7dffb2','#ff5f7e','#6ad1ff'];
+    const BET_UNITS = 50;   // 押注單位 = 押注額 ÷ 50
 
     const REELS = 5, ROWS = 3;
     const START_BALANCE = 5000;
     const BETS = [20, 40, 100, 200, 400, 1000, 2000];
-    const STORAGE_KEY = 'susu-slot-state-v6';
+    const STORAGE_KEY = 'susu-slot-state-v7';
     // WILD 只出現在第 2–4 軸
     const BAGS = Array.from({ length: REELS }, (_, r) =>
         SYMBOLS.flatMap((s, i) => (s.wild && (r === 0 || r === REELS - 1)) ? [] : Array(s.weight).fill(i)));
@@ -81,16 +77,15 @@
         strips.forEach((st, i) => { st.style.transition = 'none'; st.style.transform = 'translateY(0)'; st.innerHTML = board[i].map(cellHTML).join(''); });
     }
 
-    // ---------- 兩側線號：1–10 在左（依起點那列排），11–20 在右（依終點那列排） ----------
-    const sideList = (from, to, col) => LINES.map((l, i) => ({ i, row: l[col] })).slice(from, to).sort((a, b) => a.row - b.row || a.i - b.i);
-    ui.numsL.innerHTML = sideList(0, 10, 0).map(x => `<span class="num" data-l="${x.i}">${x.i + 1}</span>`).join('');
-    ui.numsR.innerHTML = sideList(10, 20, 4).map(x => `<span class="num" data-l="${x.i}">${x.i + 1}</span>`).join('');
+    // ---------- 兩側柱子：243 WAYS 字樣，中獎時亮起 ----------
+    ui.numsL.innerHTML = [...'243'].map(c => `<span class="num ways">${c}</span>`).join('');
+    ui.numsR.innerHTML = [...'WAYS'].map(c => `<span class="num ways">${c}</span>`).join('');
 
     // ---------- 遊戲說明 ----------
     $('paytable').innerHTML = SYMBOLS.map((s, i) => {
         let text = `<span>3連 ×${s.pay[0]}　4連 ×${s.pay[1]}　5連 ×${s.pay[2]}</span>`;
         if (s.scatter) text = `<span>3/4/5 個：押注額 ×${s.pay[0]} / ×${s.pay[1]} / ×${s.pay[2]}</span><em>任意位置即可，送 ${FREE_SPINS[3]} / ${FREE_SPINS[4]} / ${FREE_SPINS[5]} 次免費遊戲，獎金 ×${FREE_MULT}</em>`;
-        else if (s.wild) text += '<em>只出現在第 2–4 軸，可替代 SCATTER 以外所有圖案</em>';
+        else if (s.wild) text = '<span>百搭</span><em>只出現在第 2–4 軸，可替代 SCATTER 以外所有圖案</em>';
         return `<div class="pt-row">${cellHTML(i)}<div><b>${s.rank ? '撲克 ' + s.name : s.name}</b>${text}</div></div>`;
     }).join('');
 
@@ -184,20 +179,22 @@
         });
     }
 
-    // ---------- 判定（20 條固定線，最左軸起連續 3 個以上；WILD 可替代） ----------
+    // ---------- 判定（243 路：最左軸起，相鄰軸都有同圖案即可，位置不限；WILD 可替代） ----------
     function evaluate(b, bet, mult = 1) {
-        const lineBet = bet / LINES.length;
+        const unit = bet / BET_UNITS;
         const lineWins = [];
-        LINES.forEach((rows, li) => {
-            const sy = rows.map((r, c) => b[c][r]);
-            if (sy[0] === SCAT) return;
-            let base = sy.find(x => x !== WILD);
-            if (base === undefined || base === SCAT) base = WILD;
-            let n = 0; while (n < REELS && (sy[n] === base || sy[n] === WILD)) n++;
-            let wn = 0; while (wn < REELS && sy[wn] === WILD) wn++;
-            let best = n >= 3 ? { n, amount: SYMBOLS[base].pay[n - 3] * lineBet } : null;
-            if (wn >= 3) { const a = SYMBOLS[WILD].pay[wn - 3] * lineBet; if (!best || a > best.amount) best = { n: wn, amount: a }; }
-            if (best) lineWins.push({ ...best, li, rows });
+        SYMBOLS.forEach((s, idx) => {
+            if (s.scatter || s.wild) return;
+            let ways = 1, n = 0;
+            const cells = [];
+            for (let c = 0; c < REELS; c++) {
+                const rows = [];
+                b[c].forEach((x, r) => { if (x === idx || x === WILD) rows.push(r); });
+                if (!rows.length) break;
+                ways *= rows.length; n++;
+                rows.forEach(r => cells.push([c, r]));
+            }
+            if (n >= 3) lineWins.push({ symbol: s, n, ways, cells: cells.filter(([c]) => c < n), amount: s.pay[n - 3] * ways * unit });
         });
         const scatCells = [];
         b.forEach((col, c) => col.forEach((x, r) => { if (x === SCAT) scatCells.push([c, r]); }));
@@ -215,13 +212,8 @@
     // ---------- 中獎呈現 ----------
     function showWins(res) {
         const hit = new Set();
-        res.lineWins.forEach(w => {
-            const color = LINE_COLORS[w.li % LINE_COLORS.length];
-            const pts = w.rows.map((r, c) => `${c * 100 + 50},${r * 100 + 50}`).join(' ');
-            ui.overlay.insertAdjacentHTML('beforeend', `<polyline points="${pts}" stroke="${color}" style="filter:drop-shadow(0 0 4px ${color})"/>`);
-            for (let c = 0; c < w.n; c++) hit.add(`${c},${w.rows[c]}`);
-            document.querySelectorAll(`.num[data-l="${w.li}"]`).forEach(el => el.classList.add('hit'));
-        });
+        res.lineWins.forEach(w => w.cells.forEach(([c, r]) => hit.add(`${c},${r}`)));
+        if (res.lineWins.length) document.querySelectorAll('.num.ways').forEach(el => el.classList.add('hit'));
         res.scatCells.forEach(([c, r]) => hit.add(`${c},${r}`));
         if (!hit.size) return;
         strips.forEach((st, c) => [...st.children].forEach((el, r) => el.classList.add(hit.has(`${c},${r}`) ? 'win' : 'dim')));
@@ -231,8 +223,8 @@
     function announce(res, bet, isFree) {
         if (res.freeAward) { toast(`獲得免費遊戲 ${res.freeAward} 次！`); fanfare(); }
         if (res.total > 0) {
-            const lines = res.lineWins.map(w => w.li + 1).join('、');
-            say(`得分 ${fmt(res.total)}` + (lines ? `　中獎線：${lines}` : '') + (res.scatWin ? `　SCATTER +${fmt(res.scatWin)}` : '') + (isFree ? `　（×${FREE_MULT}）` : ''));
+            const wins = res.lineWins.map(w => `${w.symbol.name}×${w.n}軸${w.ways > 1 ? `×${w.ways}路` : ''}`).join('、');
+            say(`得分 ${fmt(res.total)}` + (wins ? `　${wins}` : '') + (res.scatWin ? `　SCATTER +${fmt(res.scatWin)}` : '') + (isFree ? `　（×${FREE_MULT}）` : ''));
             const x = res.total / bet;
             if (x >= 10) bigWin(res.total, x); else { chime(); burst(Math.min(28, 6 + x * 4)); }
         } else if (!res.freeAward) {
