@@ -1,6 +1,6 @@
 /* Layout: casino site bar → framed 5×3 photo slot with control deck (left) + paytable/history (right, stacks on phone) */
 :root {
-    --night: #100b15; --plum: #2a1036; --panel: #1e1030;
+    --night: #121014; --plum: #2a1036; --panel: #1e1030;
     --gold: #ffcf4a; --gold-hi: #fff3c4; --gold-lo: #a8640f;
     --pink: #ff5c9a; --jade: #21e0a0; --sky: #4dc3ff;
     --ink: #fbf3ff; --mute: #b7a3c9; --line: rgba(255, 207, 74, .22);
@@ -15,9 +15,8 @@ html, body { min-height: 100%; }
 body {
     margin: 0; color: var(--ink); font-family: var(--f-body); overflow-x: hidden;
     padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: #100b15;
+    background: var(--night);
 }
-body::after { content: ""; position: fixed; inset: -40px; z-index: -1; background: url("img/bg.jpg") center / cover no-repeat; filter: blur(14px) brightness(.32) saturate(1.15); }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -42,12 +41,7 @@ button { font: inherit; color: inherit; }
 
 /* game frame */
 .game { border-radius: 22px; padding: 3px; background: linear-gradient(160deg, var(--gold-hi), var(--gold-lo) 25%, #5a1a3a 50%, var(--gold-lo) 75%, var(--gold-hi)); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); min-width: 0; }
-.stage { position: relative; border-radius: 20px; overflow: hidden;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 18%, transparent 82%, rgba(0, 0, 0, .35)),
-        repeating-linear-gradient(45deg, transparent 0 22px, rgba(0, 0, 0, .22) 22px 23px),
-        repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, .22) 22px 23px),
-        #4a1026; }
+.stage { position: relative; border-radius: 20px; overflow: hidden; background: #22141c; }
 .g-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 16px 6px; }
 .g-title { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, 6vw, 40px); line-height: 1;
     background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo)); -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -61,7 +55,7 @@ button { font: inherit; color: inherit; }
 /* reels */
 .board { position: relative; margin: 8px auto 0; width: max-content; max-width: calc(100% - 16px); padding: 8px; border-radius: 14px; background: #12070c; box-shadow: inset 0 0 0 2px rgba(255, 207, 74, .35), inset 0 0 30px rgba(0, 0, 0, .8); }
 .reels { display: grid; grid-template-columns: repeat(5, var(--cell)); gap: 4px; }
-.reel { position: relative; height: calc(var(--cell) * 3); overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #2a1a20, #3a262c 50%, #2a1a20); }
+.reel { position: relative; height: calc(var(--cell) * 3); overflow: hidden; border-radius: 8px; background: #170d12; }
 .reel.tease { box-shadow: 0 0 0 2px var(--gold), 0 0 24px var(--gold); }
 .strip { position: absolute; inset: 0 0 auto; will-change: transform; }
 .strip.blur .sym { filter: blur(1.6px) brightness(1.1); }
@@ -97,7 +91,7 @@ button { font: inherit; color: inherit; }
 .message.danger { color: #ff9db3; }
 
 /* control deck */
-.ctrl { background: linear-gradient(180deg, rgba(10, 4, 20, .6), rgba(10, 4, 20, .95)); border-top: 1px solid var(--line); padding: 10px 12px 14px; display: grid; gap: 10px; }
+.ctrl { background: #160c12; border-top: 1px solid var(--line); padding: 10px 12px 14px; display: grid; gap: 10px; }
 .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .m { background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 5px 10px; text-align: center; min-width: 0; }
 .m .k { font-size: 11px; color: var(--mute); font-weight: 700; letter-spacing: .1em; }
