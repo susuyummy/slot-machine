@@ -1,88 +1,83 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Susu Yummy 拉霸機</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Susu Yummy 鼠鼠拉霸機</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main class="app-shell">
-        <section class="game-panel" aria-label="Susu Yummy slot machine">
-            <header class="machine-header">
-                <p class="eyebrow">Susu Yummy Casino</p>
-                <h1>幸運拉霸機</h1>
-                <div class="status-strip" aria-live="polite">
-                    <span>餘額 <strong id="balance">1000</strong></span>
-                    <span>本局贏分 <strong id="last-win">0</strong></span>
-                    <span>免費轉 <strong id="free-spins">0</strong></span>
-                </div>
-            </header>
+    <canvas id="coins" aria-hidden="true"></canvas>
 
-            <div class="machine-body">
-                <div class="reel-stage">
-                    <svg class="payline-overlay" id="payline-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-                    <div class="reels-group" id="reels">
-                        <div class="reel" id="reel1"><div class="reel-inner"></div></div>
-                        <div class="reel" id="reel2"><div class="reel-inner"></div></div>
-                        <div class="reel" id="reel3"><div class="reel-inner"></div></div>
-                        <div class="reel" id="reel4"><div class="reel-inner"></div></div>
-                        <div class="reel" id="reel5"><div class="reel-inner"></div></div>
+    <header class="topbar">
+        <div class="bar gut">
+            <div class="logo"><span class="mark">🐹</span><span class="name">Susu Yummy<small>CASINO</small></span></div>
+            <div class="wallet">
+                <div class="bal" aria-label="餘額"><span class="coin"></span><span id="balance-top">0</span></div>
+                <button class="claim" id="reset-button" type="button">重置 1,000</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="layout gut">
+        <section class="game" aria-label="鼠鼠拉霸機">
+            <div class="stage" id="stage">
+                <div class="g-head">
+                    <h1 class="g-title">鼠鼠拉霸機<small>5 REELS · 相鄰連線</small></h1>
+                    <div class="badges">
+                        <span class="badge b-bonus">BONUS 最高 ×100</span>
+                        <span class="badge b-free" id="free-badge" hidden>免費轉 <b id="free-spins">0</b></span>
                     </div>
                 </div>
 
-                <button class="lever" id="lever" type="button" aria-label="拉下拉桿">
-                    <span class="lever-knob"></span>
-                </button>
-            </div>
-
-            <div class="message" id="message" aria-live="assertive">調整下注，拉下拉桿試試手氣。</div>
-
-            <div class="controls">
-                <div class="bet-box">
-                    <button class="icon-button" id="bet-minus" type="button" aria-label="減少下注">−</button>
-                    <label for="bet">下注</label>
-                    <input type="number" id="bet" value="10" min="10" max="200" step="10">
-                    <button class="icon-button" id="bet-plus" type="button" aria-label="增加下注">+</button>
+                <div class="board">
+                    <div class="reels" id="reels"></div>
+                    <svg class="payline-overlay" id="payline-overlay" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
                 </div>
-                <button id="max-bet-button" type="button">最大下注</button>
-                <button class="primary-button" id="spin-button" type="button">開始轉動</button>
-                <button id="auto-button" type="button">自動 10 轉</button>
-                <button id="reset-button" type="button">重置</button>
+
+                <div class="message" id="message" aria-live="polite">調整下注，按下轉動試試手氣</div>
+
+                <div class="ctrl">
+                    <div class="meters">
+                        <div class="m"><div class="k">餘額</div><div class="v" id="balance">0</div></div>
+                        <div class="m"><div class="k">下注</div><div class="v" id="bet">10</div></div>
+                        <div class="m w"><div class="k">本局贏分</div><div class="v" id="last-win">0</div></div>
+                    </div>
+                    <div class="row">
+                        <button class="ib" id="turbo-button" type="button" aria-pressed="false" aria-label="極速模式"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+                        <button class="ib" id="bet-minus" type="button" aria-label="減少下注"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+                        <button class="ib txt" id="max-bet-button" type="button">MAX</button>
+                        <button class="spin" id="spin-button" type="button" aria-label="開始轉動"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+                        <button class="ib" id="bet-plus" type="button" aria-label="增加下注"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
+                        <button class="ib txt" id="auto-button" type="button" aria-pressed="false">AUTO</button>
+                        <button class="ib" id="sound-button" type="button" aria-pressed="false" aria-label="音效"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="bigwin" id="bigwin" hidden>
+                    <div class="rays"></div>
+                    <div class="inner"><div class="tier" id="bw-tier">BIG WIN</div><div class="zh" id="bw-zh">大獎</div><div class="amt" id="bw-amt">0</div><div class="hint">點擊繼續</div></div>
+                </div>
             </div>
         </section>
 
-        <aside class="info-panel">
-            <section class="paytable" aria-labelledby="paytable-title">
-                <h2 id="paytable-title">獎金表</h2>
-                <div class="pay-row"><span>💎💎💎💎💎</span><strong>100x</strong></div>
-                <div class="pay-row"><span>任意 5 連線</span><strong>40x</strong></div>
-                <div class="pay-row"><span>💎 4 連線</span><strong>20x</strong></div>
-                <div class="pay-row"><span>任意 4 連線</span><strong>10x</strong></div>
-                <div class="pay-row"><span>💎 3 連線</span><strong>5x</strong></div>
-                <div class="pay-row"><span>任意 3 連線</span><strong>2x</strong></div>
-                <div class="pay-row"><span>⭐ 任意位置 3+</span><strong>Bonus</strong></div>
-                <div class="pay-row"><span>🔔 任意位置 3+</span><strong>免費轉</strong></div>
+        <aside class="info">
+            <section class="card" aria-labelledby="paytable-title">
+                <h2 id="paytable-title">賠率表</h2>
+                <p class="note">倍數 × 下注。由最左軸起，同一個圖案往右可接同排或斜一格，連續 3 軸以上就中。</p>
+                <div class="pt" id="paytable"></div>
             </section>
-
-            <section class="lines" aria-labelledby="lines-title">
-                <h2 id="lines-title">中獎線</h2>
-                <p class="rules-note">線獎從最左軸開始，同圖案可同排或斜一格往右相鄰連接，連續 3 軸以上即中；⭐ 和 🔔 是 Scatter，不算連線。</p>
-                <div class="line-tags">
-                    <span>最左起算</span>
-                    <span>同排</span>
-                    <span>斜上</span>
-                    <span>斜下</span>
-                    <span>連續 3+</span>
-                </div>
-            </section>
-
-            <section class="history" aria-labelledby="history-title">
-                <h2 id="history-title">紀錄</h2>
-                <ol id="history-list"></ol>
+            <section class="card" aria-labelledby="history-title">
+                <h2 id="history-title">最近紀錄</h2>
+                <ol class="history" id="history-list"></ol>
             </section>
         </aside>
     </main>
+
+    <p class="foot gut">娛樂用小遊戲 · 金幣為虛擬點數，不涉及真實金錢。</p>
+    <div class="toast" id="toast" hidden></div>
     <script src="script.js"></script>
 </body>
 </html>
