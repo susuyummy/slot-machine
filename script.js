@@ -33,7 +33,7 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---------- 狀態 ----------
-    const freshState = () => ({ balance: START_BALANCE, bet: BETS[0], freeSpins: 0, freeBet: 0, freeWin: 0, sinceBonus: 0, lastWin: 0, history: [], machineNo: 5000 + Math.floor(Math.random() * 900) });
+    const freshState = () => ({ balance: START_BALANCE, bet: BETS[0], freeSpins: 0, freeBet: 0, freeWin: 0, freeGames: 0, sinceBonus: 0, lastWin: 0, history: [], machineNo: 5000 + Math.floor(Math.random() * 900) });
     let state = freshState();
     let board = randomBoard();
     let spinning = false, soundOn = false;
@@ -113,13 +113,13 @@
     // ---------- 轉動 ----------
     async function spin() {
         if (spinning) return false;
+        if (celebrateOpen()) { if (celOnTap) celOnTap(); return false; }   // 慶祝畫面開著時，按啟動 = 跳過
         const isFree = state.freeSpins > 0;
         const bet = isFree ? state.freeBet : state.bet;   // 本局下注開始就鎖定
         if (!isFree && state.balance < bet) { say('金幣不足，請降低押注，或在「遊戲說明」裡重置金幣'); return false; }
 
-        hideBigwin();
         spinning = true;
-        if (isFree) state.freeSpins -= 1; else { state.balance -= bet; state.sinceBonus += 1; }
+        if (isFree) { state.freeSpins -= 1; state.freeGames += 1; } else { state.balance -= bet; state.sinceBonus += 1; }
         state.lastWin = 0;
         clearWins(); sync();
         say(isFree ? `免費遊戲中，剩 ${state.freeSpins} 次（獎金 ×${FREE_MULT}）` : '祝您好運！');
@@ -134,7 +134,7 @@
         state.balance += res.total;
         if (isFree) state.freeWin += res.total;
         if (res.freeAward) {
-            if (state.freeSpins === 0) { state.freeBet = bet; if (!isFree) state.freeWin = 0; }
+            if (state.freeSpins === 0 && !isFree) { state.freeBet = bet; state.freeWin = 0; state.freeGames = 0; }
             state.freeSpins = Math.min(99, state.freeSpins + res.freeAward);
             state.sinceBonus = 0;
         }
@@ -142,8 +142,12 @@
         addHistory(res, bet, isFree);
         spinning = false;
         sync();
-        announce(res, bet, isFree);
-        if (isFree && state.freeSpins === 0) toast(`免費遊戲結束\n共贏得 ${fmt(state.freeWin)}`);
+        await announce(res, bet, isFree, isFree && res.freeAward > 0);
+        if (isFree && state.freeSpins === 0) {
+            fanfare(); rain(80);
+            await showPanel({ title: 'TOTAL WIN', sub: '免費遊戲結束', amount: fmt(state.freeWin), note: `共玩了 ${state.freeGames} 局`, button: '收下', auto: 5000, cls: 't-total' });
+            say(`免費遊戲共贏得 ${fmt(state.freeWin)}`);
+        }
         return true;
     }
 
@@ -220,15 +224,21 @@
     }
     function clearWins() { ui.overlay.innerHTML = ''; document.querySelectorAll('.num.hit').forEach(el => el.classList.remove('hit')); }
 
-    function announce(res, bet, isFree) {
-        if (res.freeAward) { toast(`獲得免費遊戲 ${res.freeAward} 次！`); fanfare(); }
+    async function announce(res, bet, isFree, retrigger) {
         if (res.total > 0) {
             const wins = res.lineWins.map(w => `${w.symbol.name}×${w.n}軸${w.ways > 1 ? `×${w.ways}路` : ''}`).join('、');
             say(`得分 ${fmt(res.total)}` + (wins ? `　${wins}` : '') + (res.scatWin ? `　SCATTER +${fmt(res.scatWin)}` : '') + (isFree ? `　（×${FREE_MULT}）` : ''));
             const x = res.total / bet;
-            if (x >= 10) bigWin(res.total, x); else { chime(); burst(Math.min(28, 6 + x * 4)); }
+            if (x >= TIERS[0].x) await showBigWin(res.total, bet);
+            else { chime(); burst(Math.min(28, 6 + x * 4)); if (x >= NICE_X) niceWin(); }
         } else if (!res.freeAward) {
             say(isFree ? `免費遊戲中，剩 ${state.freeSpins} 次` : '再接再厲！');
+        }
+        if (res.freeAward) {
+            fanfare();
+            await showPanel(retrigger
+                ? { title: 'RETRIGGER', sub: '再加免費遊戲', amount: `+${res.freeAward} 次`, note: `剩餘 ${state.freeSpins} 次`, button: '繼續', auto: 2600 }
+                : { title: 'FREE GAMES', sub: '恭喜獲得免費遊戲', amount: `${res.freeAward} 次`, note: `所有獎金 ×${FREE_MULT}`, button: '開始', auto: 3500 });
         }
     }
     function addHistory(res, bet, isFree) {
@@ -251,13 +261,13 @@
                 const ok = await spin();
                 if (!ok || run !== autoRun) break;
             }
-            await sleep(bigwinOpen() ? 3200 : 600);
+            await sleep(600);
         }
         if (run === autoRun) { autoOn = false; sync(); }
     }
     async function runFreeSpins() {
         while (state.freeSpins > 0 && !autoOn) {
-            await sleep(bigwinOpen() ? 3200 : 900);
+            await sleep(700);
             if (spinning || autoOn || state.freeSpins === 0) break;
             await spin();
         }
@@ -296,20 +306,91 @@
         say(`已重置為 ${fmt(START_BALANCE)} 金幣`);
     }
 
-    // ---------- 大獎 ----------
-    let bwTimer, bwRaf;
-    const bigwinOpen = () => !$('bigwin').hidden;
-    function bigWin(total, x) {
-        $('bw-tier').textContent = x >= 50 ? '超級巨獎' : x >= 25 ? '超級大獎' : '大獎';
-        $('bigwin').hidden = false;
-        fanfare(); rain(x >= 25 ? 140 : 70);
-        const t0 = performance.now(), d = reduced ? 50 : 2000;
-        cancelAnimationFrame(bwRaf);
-        (function f(t) { const p = Math.min(1, (t - t0) / d); $('bw-amt').textContent = fmt(total * (1 - Math.pow(1 - p, 3))); if (p < 1) bwRaf = requestAnimationFrame(f); })(t0);
-        clearTimeout(bwTimer); bwTimer = setTimeout(hideBigwin, 3000);
+    // ---------- 大獎分級：分數往上跑，跨過門檻就升級 ----------
+    // x = 贏分 ÷ 押注額。NICE WIN 只在轉輪上閃一下；BIG 以上開全螢幕慶祝。
+    const NICE_X = 3;
+    const TIERS = [
+        { x: 10,  en: 'BIG WIN',   zh: '大獎',     cls: 't-big' },
+        { x: 25,  en: 'MEGA WIN',  zh: '巨獎',     cls: 't-mega' },
+        { x: 50,  en: 'SUPER WIN', zh: '超級大獎', cls: 't-super' },
+        { x: 100, en: 'ULTRA WIN', zh: '傳奇大獎', cls: 't-ultra' }
+    ];
+    const tierOf = x => { let t = -1; TIERS.forEach((T, i) => { if (x >= T.x) t = i; }); return t; };
+    const cel = { el: $('celebrate'), title: $('cel-title'), sub: $('cel-sub'), amt: $('cel-amt'), note: $('cel-note'), btn: $('cel-btn'), meter: [...$('cel-meter').children] };
+    let celOnTap = null;     // 點畫面 / 按啟動時要做的事
+    const celebrateOpen = () => !cel.el.hidden;
+
+    function setTier(i, slam) {
+        const T = TIERS[i];
+        cel.title.textContent = T.en; cel.sub.textContent = T.zh;
+        cel.el.className = 'celebrate ' + T.cls;
+        cel.meter.forEach((m, k) => m.classList.toggle('on', k <= i));
+        if (slam) {
+            cel.title.classList.remove('slam'); void cel.title.offsetWidth; cel.title.classList.add('slam');
+            [523, 784, 1047, 1568].slice(0, 2 + i).forEach((f, k) => tone(f, .2, 'square', .07, k * .09));
+            rain(30 + i * 30);
+        }
     }
-    function hideBigwin() { clearTimeout(bwTimer); cancelAnimationFrame(bwRaf); $('bigwin').hidden = true; }
-    $('bigwin').addEventListener('click', hideBigwin);
+
+    // 回傳 Promise：慶祝畫面關掉後才繼續（自動玩、免費遊戲會等它）
+    function showBigWin(total, bet) {
+        return new Promise(resolve => {
+            const finalTier = tierOf(total / bet);
+            const dur = reduced ? 60 : 2400 + finalTier * 1600;
+            let shown = 0, raf, closeTimer, done = false, t0 = performance.now(), coinTimer;
+            cel.note.textContent = ''; cel.btn.hidden = true;
+            cel.amt.textContent = '0';
+            setTier(0, true);
+            cel.el.hidden = false;
+            coinTimer = setInterval(() => { rain(6 + shown * 5); tone(2000 + Math.random() * 800, .05, 'triangle', .03); }, 260);
+
+            const finishCount = () => {
+                if (done) return; done = true;
+                cancelAnimationFrame(raf); clearInterval(coinTimer);
+                if (shown !== finalTier) setTier(finalTier, true);
+                cel.amt.textContent = fmt(total);
+                cel.note.textContent = '點擊畫面繼續';
+                celOnTap = close;
+                closeTimer = setTimeout(close, 2600);
+            };
+            const close = () => { clearTimeout(closeTimer); clearInterval(coinTimer); cancelAnimationFrame(raf); cel.el.hidden = true; celOnTap = null; resolve(); };
+            celOnTap = finishCount;   // 第一次點：直接跳到最後分數；第二次點：關閉
+
+            (function frame(t) {
+                const p = Math.min(1, (t - t0) / dur);
+                const v = total * (1 - Math.pow(1 - p, 1.7));
+                cel.amt.textContent = fmt(v);
+                // 每一級停留一樣久：BIG → MEGA → SUPER → ULTRA 依序出現，不會一下就跳到最後
+                const ti = Math.min(finalTier, Math.floor(p * (finalTier + 1)));
+                if (ti > shown) { shown = ti; setTier(ti, true); }
+                if (p < 1) raf = requestAnimationFrame(frame); else finishCount();
+            })(t0);
+        });
+    }
+
+    // 免費遊戲開場 / 結算用的面板
+    function showPanel({ title, sub, amount, note, button, auto = 4000, cls = 't-free' }) {
+        return new Promise(resolve => {
+            cel.el.className = 'celebrate ' + cls;
+            cel.title.textContent = title; cel.sub.textContent = sub;
+            cel.amt.textContent = amount; cel.note.textContent = note;
+            cel.meter.forEach(m => m.classList.remove('on'));
+            cel.btn.textContent = button; cel.btn.hidden = false;
+            cel.title.classList.remove('slam'); void cel.title.offsetWidth; cel.title.classList.add('slam');
+            cel.el.hidden = false;
+            const close = () => { clearTimeout(timer); cel.el.hidden = true; celOnTap = null; resolve(); };
+            const timer = setTimeout(close, auto);
+            celOnTap = close;
+        });
+    }
+    cel.el.addEventListener('click', () => { if (celOnTap) celOnTap(); });
+
+    let niceTimer;
+    function niceWin() {
+        const n = $('nicewin');
+        n.hidden = false; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
+        clearTimeout(niceTimer); niceTimer = setTimeout(() => { n.hidden = true; }, 1300);
+    }
 
     // ---------- 金幣特效 ----------
     const cv = $('coins'), cx = cv.getContext('2d');

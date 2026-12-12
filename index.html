@@ -54,10 +54,7 @@
                 <div class="reels-wrap">
                     <div class="reels" id="reels"></div>
                     <svg class="payline-overlay" id="payline-overlay" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg>
-                    <div class="bigwin" id="bigwin" hidden>
-                        <div class="bw-text" id="bw-tier">大獎</div>
-                        <div class="bw-amt" id="bw-amt">0</div>
-                    </div>
+                    <div class="nicewin" id="nicewin" hidden>NICE WIN</div>
                 </div>
 
                 <div class="pillar right"><span class="orb"></span><div class="nums" id="nums-right"></div></div>
@@ -100,6 +97,19 @@
             <div class="dlg-actions"><button class="btn yellow small-btn" data-close type="button">關閉</button></div>
         </div>
     </dialog>
+
+    <!-- 大獎 / 免費遊戲 全螢幕慶祝畫面 -->
+    <div class="celebrate" id="celebrate" hidden>
+        <div class="rays" aria-hidden="true"></div>
+        <div class="cel-inner">
+            <div class="cel-title" id="cel-title">BIG WIN</div>
+            <div class="cel-sub" id="cel-sub">大獎</div>
+            <div class="cel-meter" id="cel-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="cel-amt" id="cel-amt">0</div>
+            <div class="cel-note" id="cel-note"></div>
+            <button class="btn go cel-btn" id="cel-btn" type="button">收下</button>
+        </div>
+    </div>
 
     <div class="toast" id="toast" hidden></div>
     <script src="script.js"></script>

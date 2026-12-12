@@ -83,10 +83,6 @@ button { font: inherit; color: inherit; }
 
 .ticker { margin: 0 var(--pillar); padding: 4px 10px; min-height: 30px; text-align: center; font-size: clamp(13px, 2.8vw, 16px); color: #ffe65a; background: #140703; border: 2px solid var(--gold-dk); border-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 大獎 */
-.bigwin { position: absolute; inset: 6px; z-index: 6; display: grid; place-content: center; text-align: center; background: rgba(40, 0, 0, .72); cursor: pointer; animation: fade .3s; }
-.bw-text { font-size: clamp(44px, 12vw, 110px); line-height: 1; color: #ffe65a; -webkit-text-stroke: 8px #7a0a00; paint-order: stroke fill; text-shadow: 0 6px 0 #3a0500; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
-.bw-amt { margin-top: 6px; font-size: clamp(28px, 7vw, 56px); color: #fff; -webkit-text-stroke: 6px #3a1a00; paint-order: stroke fill; font-variant-numeric: tabular-nums; }
 @keyframes pop { from { transform: scale(.2); } }
 @keyframes fade { from { opacity: 0; } }
 
@@ -141,6 +137,41 @@ dialog::backdrop { background: rgba(0, 0, 0, .7); }
 .small-btn { flex: 0 0 auto; min-height: 44px; padding: 6px 18px; }
 
 .toast { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 40; padding: 10px 18px; background: rgba(0, 0, 0, .85); border: 2px solid var(--gold); border-radius: 8px; font-size: 18px; color: #ffe65a; text-align: center; max-width: calc(100vw - 32px); }
-canvas#coins { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+canvas#coins { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 38; }
 
-@media (prefers-reduced-motion: reduce) { .sym.win, .bw-text { animation: none; } }
+/* ---------- NICE WIN：轉輪上閃一下 ---------- */
+.nicewin { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+    font-family: "Arial Black", Impact, sans-serif; font-size: clamp(30px, 7vw, 64px); color: #9fffc0; -webkit-text-stroke: 6px #063a1a; paint-order: stroke fill; text-shadow: 0 5px 0 #021a0b; }
+.nicewin.pop { animation: nice 1.3s ease-out forwards; }
+@keyframes nice { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 30% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -70%) scale(1); opacity: 0; } }
+
+/* ---------- 大獎 / 免費遊戲 全螢幕 ---------- */
+.celebrate { --c1: #ffe65a; --c2: #7a0a00; --glow: rgba(255, 200, 40, .35);
+    position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, var(--glow), rgba(0, 0, 0, .88) 60%); animation: fade .25s; }
+.celebrate .rays { position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+    background: repeating-conic-gradient(var(--glow) 0 8deg, transparent 8deg 20deg); animation: spinr 14s linear infinite; }
+.cel-inner { position: relative; text-align: center; padding: 16px; display: grid; justify-items: center; gap: 4px; }
+.cel-title { font-family: "Arial Black", Impact, sans-serif; font-size: clamp(46px, 13vw, 128px); line-height: .95; letter-spacing: .01em; white-space: nowrap;
+    color: var(--c1); -webkit-text-stroke: clamp(6px, 1.4vw, 12px) var(--c2); paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0, 0, 0, .55); }
+.cel-title.slam { animation: slam .45s cubic-bezier(.2, 1.5, .4, 1); }
+.cel-sub { font-size: clamp(22px, 5.5vw, 40px); color: #fff; -webkit-text-stroke: 5px var(--c2); paint-order: stroke fill; letter-spacing: .2em; }
+.cel-meter { display: flex; gap: 6px; margin: 6px 0 2px; }
+.cel-meter i { width: clamp(28px, 7vw, 54px); height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .18); }
+.cel-meter i.on { background: var(--c1); box-shadow: 0 0 10px var(--c1); }
+.cel-amt { font-family: "Arial Black", Impact, sans-serif; font-size: clamp(40px, 10vw, 92px); color: #fff; -webkit-text-stroke: 8px #2a1400; paint-order: stroke fill; font-variant-numeric: tabular-nums; text-shadow: 0 0 24px var(--c1); }
+.cel-note { min-height: 1.4em; font-size: 16px; color: #f2d9a8; }
+.cel-btn { flex: none; min-width: 180px; margin-top: 6px; }
+.t-big   { --c1: #ffe65a; --c2: #7a2a00; --glow: rgba(255, 200, 40, .38); }
+.t-mega  { --c1: #ff7ad0; --c2: #5a0040; --glow: rgba(255, 80, 190, .38); }
+.t-super { --c1: #6fe3ff; --c2: #00305a; --glow: rgba(60, 200, 255, .4); }
+.t-ultra { --c1: #ffffff; --c2: #6a0000; --glow: rgba(255, 60, 60, .45); }
+.t-ultra .cel-title { animation: rainbow 1.2s linear infinite; }
+.t-free  { --c1: #9fffc0; --c2: #063a1a; --glow: rgba(60, 220, 120, .38); }
+.t-total { --c1: #ffe65a; --c2: #5a1a00; --glow: rgba(255, 200, 40, .4); }
+.t-free .cel-meter, .t-total .cel-meter { display: none; }
+@keyframes slam { 0% { transform: scale(2.4); opacity: 0; } 60% { transform: scale(.92); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes spinr { to { transform: rotate(360deg); } }
+@keyframes rainbow { 0% { color: #ff5a5a; } 20% { color: #ffd23a; } 40% { color: #5aff8a; } 60% { color: #5ad2ff; } 80% { color: #c87aff; } 100% { color: #ff5a5a; } }
+
+@media (prefers-reduced-motion: reduce) { .sym.win, .cel-title.slam, .celebrate .rays, .t-ultra .cel-title, .nicewin.pop { animation: none; } }
