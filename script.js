@@ -4,19 +4,20 @@
     // ---------- 圖案與規則 ----------
     // 243 路（243 Ways）：同一圖案從最左軸起、連續出現在相鄰的軸上，位置不限就算中獎。
     // 中獎 = 倍數 × 路數 × 押注單位（押注額 ÷ 50）。路數 = 每一軸出現該圖案（含 WILD）的格數相乘。
-    // SCATTER 的 pay 是 × 押注額。權重與倍數經 15 萬次模擬調整，長期回報率約 93%，免費遊戲約 130 轉觸發一次。
+    // SCATTER 的 pay 是 × 押注額。權重與倍數經 20 萬次模擬調整：長期回報率約 87%（莊家優勢約 13%），
+    // BIG WIN 約 95 轉一次，免費遊戲約 125 轉一次。
     const SYMBOLS = [
-        { key: 'hamster', name: '手繪鼠鼠', tag: 'WILD',    weight: 2,  pay: [190, 900, 4500], wild: true },
+        { key: 'hamster', name: '手繪鼠鼠', tag: 'WILD',    weight: 2,  pay: [150, 720, 3600], wild: true },
         { key: 'bell',    name: '煙火城堡', tag: 'SCATTER', weight: 2,  pay: [2, 10, 50], scatter: true },
-        { key: 'diamond', name: '夜景鼠鼠', weight: 3,  pay: [85, 340, 1650] },
-        { key: 'star',    name: '好朋友',   weight: 4,  pay: [55, 210, 830] },
-        { key: 'grape',   name: '烤串鼠鼠', weight: 5,  pay: [42, 165, 600] },
-        { key: 'lemon',   name: '雪糕鼠鼠', weight: 6,  pay: [34, 120, 410] },
-        { key: 'A',  rank: true, name: 'A',  weight: 8,  pay: [19, 68, 240] },
-        { key: 'K',  rank: true, name: 'K',  weight: 9,  pay: [17, 60, 210] },
-        { key: 'Q',  rank: true, name: 'Q',  weight: 10, pay: [15, 53, 175] },
-        { key: 'J',  rank: true, name: 'J',  weight: 11, pay: [12, 42, 130] },
-        { key: '10', rank: true, name: '10', weight: 12, pay: [9, 34, 105] }
+        { key: 'diamond', name: '夜景鼠鼠', weight: 3,  pay: [70, 270, 1300] },
+        { key: 'star',    name: '好朋友',   weight: 4,  pay: [45, 170, 660] },
+        { key: 'grape',   name: '烤串鼠鼠', weight: 5,  pay: [35, 130, 480] },
+        { key: 'lemon',   name: '雪糕鼠鼠', weight: 6,  pay: [28, 95, 330] },
+        { key: 'A',  rank: true, name: 'A',  weight: 8,  pay: [18, 65, 230] },
+        { key: 'K',  rank: true, name: 'K',  weight: 9,  pay: [16, 57, 200] },
+        { key: 'Q',  rank: true, name: 'Q',  weight: 10, pay: [14, 50, 165] },
+        { key: 'J',  rank: true, name: 'J',  weight: 11, pay: [11, 40, 125] },
+        { key: '10', rank: true, name: '10', weight: 12, pay: [9, 32, 100] }
     ];
     const WILD = 0, SCAT = 1;
     const FREE_SPINS = { 3: 10, 4: 15, 5: 20 };
